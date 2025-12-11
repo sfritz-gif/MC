@@ -1,0 +1,90 @@
+import numpy as np 
+import matplotlib.pyplot as plt 
+import pandas as pd 
+import seaborn as sns
+
+N= 100 
+J=1.0 
+M=1000
+n=5000
+temp = np.linspace(0.1,2.0, 15)
+
+def chain(N): 
+  return np.random.choice([-1, 1], size=N)
+
+def energy (spins, J): 
+  return -J*np.sum(spins*np.roll(spins,-1))
+
+def mag(spins): 
+  return np.sum(spins)
+
+def metropolis(spins, J, beta):
+  N = len(spins)
+  for _ in range(N): 
+    i = np.random.randint(0,N)
+    si=spins[i]
+    l=spins[i-1]
+    r=spins[(i+1)%N]
+    E=2*J*si*(l+r)
+    if E<0 or np.random.rand() < np.exp(-beta*E):
+      spins[i]=-si
+
+
+def aE(T,J):
+  beta = 1/T 
+  return -J*np.tanh(beta*J)
+
+E_list = []
+E_er_li = []
+A_list = []
+A_er_li = [] 
+
+for T in temp: 
+  beta=1.0/T
+  spins=chain(N)
+
+  for _ in range(M): 
+    metropolis(spins,J,beta)
+
+    energies = []
+    magnetization = [] 
+
+  for _ in range(n):
+    metropolis(spins,J,beta)
+    energies.append(energy(spins,J)/N)
+    magnetization.append(abs(mag(spins)/N))
+
+  E_list.append(np.mean(energies))
+  E_er_li.append(np.std(energies)/np.sqrt(n))
+  A_list.append(np.mean(magnetization))
+  A_er_li.append(np.std(magnetization)/np.sqrt(n))
+
+E_ana = [-J*np.tanh(1/T*J) for T in temp]
+A_ana=[0 for T in temp]
+
+scale_factor =2
+E_er_array = np.array(E_er_li)*scale_factor
+A_er_array = np.array(A_er_li)*scale_factor
+
+plt.figure(figsize=(8,5))
+plt.errorbar(temp,E_list,yerr=E_er_array, fmt='o', capsize=3, label='MC', markersize=5, color = 'k')
+plt.plot(temp,E_ana,'r-', label='HW7')
+plt.xlabel('T/J', fontsize=12)
+plt.ylabel('E/N', fontsize=12)
+plt.title('E vs T', fontsize=14)
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.show()
+
+
+plt.figure(figsize=(8,5))
+plt.errorbar(temp,A_list,yerr=A_er_array, fmt='o', capsize=3, label='MC', markersize=5, color ='k')
+plt.plot(temp,A_ana,'r-', label='HW7')
+plt.xlabel('T/J', fontsize=12)
+plt.ylabel('m', fontsize=12)
+plt.title('m vs T', fontsize=14)
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.show()
